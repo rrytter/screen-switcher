@@ -1,5 +1,5 @@
 // Windows interop: displays (CCD), audio (IPolicyConfig) and DDC/CI (dxva2).
-// Compiled on the fly by helper.ps1 (Add-Type), no external dependency.
+// Compiled on the fly by helper.ps1 (Add-Type, C# 5) for the Electron app, and part of the C# app (app/): keep it C# 5.
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
