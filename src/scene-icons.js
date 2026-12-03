@@ -25,9 +25,10 @@
     blue: ['#3b82f6', '#1e3a8a'], teal: ['#14b8a6', '#134e4a'], green: ['#22c55e', '#14532d'],
     amber: ['#f59e0b', '#9a3412'], red: ['#ef4444', '#7f1d1d'], pink: ['#ec4899', '#831843'],
     violet: ['#8b5cf6', '#3b0764'], slate: ['#64748b', '#1e293b'],
+    black: ['#2a2a2e', '#000000'], // selectable only, never an automatic color
   };
   const COLOR_NAMES = {
-    blue: 'Bleu', teal: "Vert d'eau", green: 'Vert', amber: 'Orange', red: 'Rouge', pink: 'Rose', violet: 'Violet', slate: 'Gris',
+    blue: 'Bleu', teal: "Vert d'eau", green: 'Vert', amber: 'Orange', red: 'Rouge', pink: 'Rose', violet: 'Violet', slate: 'Gris', black: 'Noir',
   };
   const DEFAULT_COLOR = {
     monitor: 'blue', dual: 'violet', 'monitor-laptop': 'teal', laptop: 'teal', projector: 'amber',

@@ -16,17 +16,17 @@
 						icon: "Icône", color: "Couleur", same: "Comme dans Screen Switcher",
 						active: "Scène active", dim: "Assombrir les scènes inactives",
 						glyphs: ["Écran", "Deux écrans", "Écran + laptop", "Laptop", "Projecteur", "Télé", "Console", "Casque", "Nuit"],
-						colors: ["Bleu", "Vert d'eau", "Vert", "Orange", "Rouge", "Rose", "Violet", "Gris"],
+						colors: ["Bleu", "Vert d'eau", "Vert", "Orange", "Rouge", "Rose", "Violet", "Gris", "Noir"],
 					}
 				: {
 						scene: "Scene", loading: "Loading scenes…", choose: "Choose a scene",
 						icon: "Icon", color: "Color", same: "Same as Screen Switcher",
 						active: "Active scene", dim: "Dim inactive scenes",
 						glyphs: ["Display", "Two displays", "Display + laptop", "Laptop", "Projector", "TV", "Console", "Headphones", "Night"],
-						colors: ["Blue", "Teal", "Green", "Orange", "Red", "Pink", "Purple", "Gray"],
+						colors: ["Blue", "Teal", "Green", "Orange", "Red", "Pink", "Purple", "Gray", "Black"],
 					};
 			const GLYPHS = ["monitor", "dual", "monitor-laptop", "laptop", "projector", "tv", "gamepad", "headphones", "moon"];
-			const COLORS = ["blue", "teal", "green", "amber", "red", "pink", "violet", "slate"];
+			const COLORS = ["blue", "teal", "green", "amber", "red", "pink", "violet", "slate", "black"];
 			const opts = (keys, labels) => keys.map((k, i) => `<option value="${k}">${labels[i]}</option>`).join("");
 			document.write(`
 				<sdpi-item label="${L.scene}">

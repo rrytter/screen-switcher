@@ -95,7 +95,7 @@
       'glyph.laptop': 'Laptop', 'glyph.projector': 'Projector', 'glyph.tv': 'TV', 'glyph.gamepad': 'Console',
       'glyph.headphones': 'Headphones', 'glyph.moon': 'Night',
       'color.blue': 'Blue', 'color.teal': 'Teal', 'color.green': 'Green', 'color.amber': 'Orange',
-      'color.red': 'Red', 'color.pink': 'Pink', 'color.violet': 'Purple', 'color.slate': 'Gray',
+      'color.red': 'Red', 'color.pink': 'Pink', 'color.violet': 'Purple', 'color.slate': 'Gray', 'color.black': 'Black',
       // input wizard
       'wiz.role.off': 'Not connected',
       'wiz.role.pc': 'This PC',
@@ -251,7 +251,7 @@
       'glyph.laptop': 'Laptop', 'glyph.projector': 'Projecteur', 'glyph.tv': 'Télé', 'glyph.gamepad': 'Console',
       'glyph.headphones': 'Casque', 'glyph.moon': 'Nuit',
       'color.blue': 'Bleu', 'color.teal': "Vert d'eau", 'color.green': 'Vert', 'color.amber': 'Orange',
-      'color.red': 'Rouge', 'color.pink': 'Rose', 'color.violet': 'Violet', 'color.slate': 'Gris',
+      'color.red': 'Rouge', 'color.pink': 'Rose', 'color.violet': 'Violet', 'color.slate': 'Gris', 'color.black': 'Noir',
       'wiz.role.off': 'Non branchée',
       'wiz.role.pc': 'Ce PC',
       'wiz.role.other': 'Autre appareil',
