@@ -96,6 +96,7 @@ async function moveScene(fromId, toId, after) {
 
 function select(id) {
   if (capturing) stopCapture();
+  closeColorPop();
   selId = id;
   const s = state.scenes.find((x) => x.id === id);
   draft = s ? clone(s) : null;
@@ -137,14 +138,102 @@ function fillSelect(sel, keys, prefix) {
 function renderLook() {
   const guess = SceneIcons.lookOf({ name: draft.name });
   fillSelect($('#f-icon'), Object.keys(SceneIcons.GLYPH_NAMES), 'glyph');
-  fillSelect($('#f-color'), Object.keys(SceneIcons.COLOR_NAMES), 'color');
   $('#f-icon').options[0].text = t('look.autoWith', { name: t(`glyph.${guess.glyph}`) });
   $('#f-icon').value = draft.icon || 'auto';
-  const autoColor = SceneIcons.lookOf({ name: draft.name, icon: draft.icon }).color;
-  $('#f-color').options[0].text = t('look.autoWith', { name: t(`color.${autoColor}`) });
-  $('#f-color').value = draft.color || 'auto';
+  renderColor();
   $('#f-tile').innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(draft), { size: 44 });
 }
+
+// --- scene color: preset key, custom "#rrggbb" or automatic (undefined) ---
+const colorName = (c) => (SceneIcons.isHexColor(c) ? c.toUpperCase() : t(`color.${c}`));
+const swatchBg = (c) => { const [a, b] = SceneIcons.gradientOf(c); return `linear-gradient(${a}, ${b})`; };
+const autoColor = () => SceneIcons.lookOf({ name: draft.name, icon: draft.icon }).color;
+const SWATCHES = [...Object.keys(SceneIcons.COLOR_NAMES), ...SceneIcons.EXTRA_SWATCHES];
+let hsv = { h: 0, s: 0, v: 0 }; // picker position (kept while dragging: a hex loses the hue of grays)
+
+function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: max ? d / max : 0, v: max };
+}
+function hsvToHex({ h, s, v }) {
+  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+const topHex = (c) => SceneIcons.gradientOf(c)[0];
+
+function renderColor() {
+  const shown = draft.color || autoColor();
+  const btn = $('#f-color');
+  btn.querySelector('.sw').style.background = swatchBg(shown);
+  btn.querySelector('.lbl').textContent = draft.color ? colorName(draft.color) : t('look.autoWith', { name: colorName(shown) });
+  if ($('#color-pop').classList.contains('hidden')) return;
+  const pop = $('#color-pop');
+  pop.querySelector('.cp-sv').style.setProperty('--hue', `hsl(${hsv.h} 100% 50%)`);
+  const [svKnob, hueKnob] = pop.querySelectorAll('.cp-knob');
+  svKnob.style.left = `${hsv.s * 100}%`; svKnob.style.top = `${(1 - hsv.v) * 100}%`;
+  svKnob.style.background = hsvToHex(hsv);
+  hueKnob.style.left = `${(hsv.h / 360) * 100}%`;
+  hueKnob.style.background = `hsl(${hsv.h} 100% 50%)`;
+  const hex = $('#cp-hex');
+  if (document.activeElement !== hex) hex.value = topHex(shown).toUpperCase();
+  const cur = draft.color && draft.color.toLowerCase();
+  for (const b of pop.querySelectorAll('.cp-swatches button')) b.classList.toggle('sel', b.dataset.color.toLowerCase() === cur);
+  $('#cp-auto').textContent = t('look.autoWith', { name: colorName(autoColor()) });
+  $('#cp-auto').classList.toggle('sel', !draft.color);
+}
+function setColor(c, keepPicker) {
+  draft.color = c || undefined;
+  if (!keepPicker) hsv = hexToHsv(topHex(draft.color || autoColor()));
+  renderLook();
+}
+function openColorPop() {
+  const pop = $('#color-pop');
+  if (!pop.querySelector('.cp-swatches button')) {
+    for (const c of SWATCHES) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.color = c; b.title = colorName(c); b.style.background = swatchBg(c);
+      b.onclick = () => setColor(c);
+      pop.querySelector('.cp-swatches').append(b);
+    }
+  }
+  hsv = hexToHsv(topHex(draft.color || autoColor()));
+  pop.classList.remove('hidden');
+  renderColor();
+}
+function closeColorPop() { $('#color-pop').classList.add('hidden'); }
+
+// drag on the saturation/value area or the hue bar
+function dragArea(el, onMove) {
+  el.addEventListener('pointerdown', (e) => {
+    el.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const r = el.getBoundingClientRect();
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      onMove(clamp((ev.clientX - r.left) / r.width), clamp((ev.clientY - r.top) / r.height));
+      setColor(hsvToHex(hsv), true);
+    };
+    move(e);
+    el.onpointermove = move;
+    el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; };
+  });
+}
+dragArea(document.querySelector('.cp-sv'), (x, y) => { hsv.s = x; hsv.v = 1 - y; });
+dragArea(document.querySelector('.cp-hue'), (x) => { hsv.h = Math.min(x * 360, 359.9); });
+$('#f-color').onclick = () => ($('#color-pop').classList.contains('hidden') ? openColorPop() : closeColorPop());
+$('#cp-auto').onclick = () => setColor(undefined);
+$('#cp-hex').oninput = (e) => {
+  let v = e.target.value.trim().replace(/^#?/, '#');
+  if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + [...v.slice(1)].map((c) => c + c).join('');
+  if (SceneIcons.isHexColor(v)) setColor(v.toLowerCase());
+};
+$('#cp-hex').onblur = () => renderColor();
+$('#cp-hex').onkeydown = (e) => { if (e.key === 'Enter') closeColorPop(); };
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.color-field')) closeColorPop(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeColorPop(); });
 
 // link / command to trigger the scene from an external launcher (based on the saved name)
 async function renderLaunch(saved) {
@@ -433,7 +522,6 @@ $('#f-shortcut').onclick = () => (capturing ? stopCapture() : startCapture());
 $('#btn-clear-shortcut').onclick = () => { draft.shortcut = ''; render(); };
 $('#f-name').oninput = (e) => { draft.name = e.target.value; renderLook(); };
 $('#f-icon').onchange = (e) => { draft.icon = e.target.value === 'auto' ? undefined : e.target.value; renderLook(); };
-$('#f-color').onchange = (e) => { draft.color = e.target.value === 'auto' ? undefined : e.target.value; renderLook(); };
 $('#f-audio').onchange = (e) => {
   const a = hw.audio.find((x) => x.id === e.target.value);
   draft.audio = a ? { id: a.id, name: a.name } : null;

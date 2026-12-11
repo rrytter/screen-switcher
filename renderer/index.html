@@ -38,7 +38,22 @@
         <h2 data-icon="palette" data-i18n="card.look">Appearance</h2>
         <div class="row">
           <label class="field"><span class="muted" data-i18n="look.icon">Icon</span><select id="f-icon"></select></label>
-          <label class="field"><span class="muted" data-i18n="look.color">Color</span><select id="f-color"></select></label>
+          <div class="field color-field">
+            <span class="muted" data-i18n="look.color">Color</span>
+            <button id="f-color" class="color-btn" type="button" data-i18n-title="look.pick"><span class="sw"></span><span class="lbl"></span></button>
+            <div id="color-pop" class="color-pop hidden">
+              <div class="cp-left">
+                <div class="cp-sv"><div class="cp-knob"></div></div>
+                <div class="cp-hue"><div class="cp-knob"></div></div>
+              </div>
+              <div class="cp-right">
+                <label class="cp-hex"><span class="muted" data-i18n="look.hex">Hex</span><input id="cp-hex" spellcheck="false" maxlength="7"></label>
+                <span class="muted small" data-i18n="look.presets">Presets</span>
+                <div class="cp-swatches"></div>
+                <button id="cp-auto" class="btn ghost small" type="button"></button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

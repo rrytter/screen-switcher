@@ -17,7 +17,7 @@ import { detect, setLang, t } from "../../../../src/i18n.js";
 type Settings = {
 	sceneId?: string;
 	icon?: string; // "auto" (= scene setting in the app) or a GLYPHS key
-	color?: string; // "auto" or a COLORS key
+	color?: string; // "auto", a COLORS key or a custom "#rrggbb" (set in the app)
 	highlight?: boolean; // dim inactive scenes
 };
 

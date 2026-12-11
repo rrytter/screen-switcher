@@ -34,6 +34,25 @@
     monitor: 'blue', dual: 'violet', 'monitor-laptop': 'teal', laptop: 'teal', projector: 'amber',
     tv: 'pink', gamepad: 'red', headphones: 'green', moon: 'slate', unknown: 'slate',
   };
+  // Extra swatches of the color picker (stored as custom "#rrggbb" colors).
+  const EXTRA_SWATCHES = ['#eab308', '#f97316', '#84cc16', '#06b6d4', '#6366f1', '#d946ef', '#a16207'];
+
+  const HEX = /^#[0-9a-f]{6}$/i;
+  /** A custom color: "#rrggbb". */
+  const isHexColor = (c) => typeof c === 'string' && HEX.test(c);
+  const isColor = (c) => !!COLORS[c] || isHexColor(c);
+  /** Darkens "#rrggbb" (factor 0..1 of each channel). */
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = (v) => Math.round(v * f).toString(16).padStart(2, '0');
+    return '#' + ch(n >> 16) + ch((n >> 8) & 255) + ch(n & 255);
+  }
+  /** [top, bottom] of a tile's gradient: preset key, or custom "#rrggbb" darkened toward the bottom. */
+  function gradientOf(color) {
+    if (COLORS[color]) return COLORS[color];
+    if (isHexColor(color)) return [color.toLowerCase(), shade(color, 0.42)];
+    return COLORS.blue;
+  }
 
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -51,7 +70,7 @@
   }
 
   /**
-   * Effective icon and color: explicit choice (not "auto") > scene setting > automatic.
+   * Effective icon and color (preset key or custom "#rrggbb"): explicit choice (not "auto") > scene setting > automatic.
    * @param scene { name, icon?, color? }
    * @param over  { icon?, color? } override (e.g. settings of a Stream Deck key)
    */
@@ -59,7 +78,7 @@
     const pick = (a, b) => (a && a !== 'auto' ? a : b && b !== 'auto' ? b : null);
     const glyph = pick(over && over.icon, scene && scene.icon) || guessGlyph(scene && scene.name);
     const color = pick(over && over.color, scene && scene.color) || DEFAULT_COLOR[glyph] || 'blue';
-    return { glyph: GLYPHS[glyph] ? glyph : 'monitor', color: COLORS[color] ? color : 'blue' };
+    return { glyph: GLYPHS[glyph] ? glyph : 'monitor', color: isColor(color) ? color : 'blue' };
   }
 
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -73,7 +92,7 @@
    */
   function tileSvg(look, opts) {
     const o = opts || {};
-    const [top, bottom] = COLORS[look.color] || COLORS.blue;
+    const [top, bottom] = gradientOf(look.color);
     const id = 'ss' + (++seq).toString(36);
     let text = o.label != null ? String(o.label).trim() : null;
     // without a label, the drawing is centered vertically
@@ -95,5 +114,5 @@
       '</svg>';
   }
 
-  return { GLYPHS, GLYPH_NAMES, COLORS, COLOR_NAMES, DEFAULT_COLOR, guessGlyph, lookOf, tileSvg };
+  return { GLYPHS, GLYPH_NAMES, COLORS, COLOR_NAMES, DEFAULT_COLOR, EXTRA_SWATCHES, isHexColor, gradientOf, guessGlyph, lookOf, tileSvg };
 });
