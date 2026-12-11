@@ -96,7 +96,7 @@ async function moveScene(fromId, toId, after) {
 
 function select(id) {
   if (capturing) stopCapture();
-  closeColorPop();
+  closePops();
   selId = id;
   const s = state.scenes.find((x) => x.id === id);
   draft = s ? clone(s) : null;
@@ -129,17 +129,20 @@ function render() {
   renderAudio();
 }
 
-// scene icon (also used by the Stream Deck plugin)
-function fillSelect(sel, keys, prefix) {
-  if (sel.options.length) return;
-  sel.append(new Option(t('look.auto'), 'auto'));
-  for (const k of keys) sel.append(new Option(t(`${prefix}.${k}`), k));
-}
+// scene icon and colors (also used by the Stream Deck plugin)
+/** A drawing alone (no tile), in the current text color. */
+const glyphSvg = (g, size) => `<svg viewBox="0 10 144 104" width="${size}" height="${size}"><g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${SceneIcons.GLYPHS[g].replace(/#fff/g, 'currentColor')}</g></svg>`;
 function renderLook() {
-  const guess = SceneIcons.lookOf({ name: draft.name });
-  fillSelect($('#f-icon'), Object.keys(SceneIcons.GLYPH_NAMES), 'glyph');
-  $('#f-icon').options[0].text = t('look.autoWith', { name: t(`glyph.${guess.glyph}`) });
-  $('#f-icon').value = draft.icon || 'auto';
+  const guess = SceneIcons.lookOf({ name: draft.name }).glyph;
+  const btn = $('#f-icon');
+  btn.querySelector('.gl').innerHTML = glyphSvg(draft.icon || guess, 22);
+  btn.querySelector('.lbl').textContent = draft.icon ? t(`glyph.${draft.icon}`) : t('look.autoWith', { name: t(`glyph.${guess}`) });
+  const pop = $('#icon-pop');
+  if (!pop.classList.contains('hidden')) {
+    for (const b of pop.querySelectorAll('.ip-grid button')) b.classList.toggle('sel', b.dataset.glyph === draft.icon);
+    $('#ip-auto').textContent = t('look.autoWith', { name: t(`glyph.${guess}`) });
+    $('#ip-auto').classList.toggle('sel', !draft.icon);
+  }
   renderColor();
   $('#f-tile').innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(draft), { size: 44 });
 }
@@ -235,6 +238,21 @@ function openColorPop() {
   selectTarget('top');
 }
 function closeColorPop() { $('#color-pop').classList.add('hidden'); }
+function closePops() { closeColorPop(); $('#icon-pop').classList.add('hidden'); }
+function openIconPop() {
+  const pop = $('#icon-pop');
+  if (!pop.querySelector('.ip-grid button')) {
+    for (const g of Object.keys(SceneIcons.GLYPH_NAMES)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.glyph = g; b.title = t(`glyph.${g}`); b.innerHTML = glyphSvg(g, 30);
+      b.onclick = () => { draft.icon = g; renderLook(); closePops(); };
+      pop.querySelector('.ip-grid').append(b);
+    }
+  }
+  closeColorPop();
+  pop.classList.remove('hidden');
+  renderLook();
+}
 
 // drag on the saturation/value area or the hue bar
 function dragArea(el, onMove) {
@@ -253,7 +271,9 @@ function dragArea(el, onMove) {
 }
 dragArea(document.querySelector('.cp-sv'), (x, y) => { hsv.s = x; hsv.v = 1 - y; });
 dragArea(document.querySelector('.cp-hue'), (x) => { hsv.h = Math.min(x * 360, 359.9); });
-$('#f-color').onclick = () => ($('#color-pop').classList.contains('hidden') ? openColorPop() : closeColorPop());
+$('#f-color').onclick = () => { $('#icon-pop').classList.add('hidden'); $('#color-pop').classList.contains('hidden') ? openColorPop() : closeColorPop(); };
+$('#f-icon').onclick = () => ($('#icon-pop').classList.contains('hidden') ? openIconPop() : closePops());
+$('#ip-auto').onclick = () => { draft.icon = undefined; renderLook(); closePops(); };
 $('#cp-auto').onclick = () => setColor(undefined);
 $('#cp-hex').oninput = (e) => {
   let v = e.target.value.trim().replace(/^#?/, '#');
@@ -262,8 +282,8 @@ $('#cp-hex').oninput = (e) => {
 };
 $('#cp-hex').onblur = () => renderColor();
 $('#cp-hex').onkeydown = (e) => { if (e.key === 'Enter') closeColorPop(); };
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.color-field')) closeColorPop(); });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeColorPop(); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.color-field, .icon-field')) closePops(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
 
 // link / command to trigger the scene from an external launcher (based on the saved name)
 async function renderLaunch(saved) {
@@ -551,7 +571,6 @@ $('#btn-delete').onclick = async () => {
 $('#f-shortcut').onclick = () => (capturing ? stopCapture() : startCapture());
 $('#btn-clear-shortcut').onclick = () => { draft.shortcut = ''; render(); };
 $('#f-name').oninput = (e) => { draft.name = e.target.value; renderLook(); };
-$('#f-icon').onchange = (e) => { draft.icon = e.target.value === 'auto' ? undefined : e.target.value; renderLook(); };
 $('#f-audio').onchange = (e) => {
   const a = hw.audio.find((x) => x.id === e.target.value);
   draft.audio = a ? { id: a.id, name: a.name } : null;

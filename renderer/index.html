@@ -37,7 +37,14 @@
       <section class="card">
         <h2 data-icon="palette" data-i18n="card.look">Appearance</h2>
         <div class="row">
-          <label class="field"><span class="muted" data-i18n="look.icon">Icon</span><select id="f-icon"></select></label>
+          <div class="field icon-field">
+            <span class="muted" data-i18n="look.icon">Icon</span>
+            <button id="f-icon" class="color-btn" type="button" data-i18n-title="look.pickIcon"><span class="gl"></span><span class="lbl"></span></button>
+            <div id="icon-pop" class="icon-pop hidden">
+              <div class="ip-grid"></div>
+              <button id="ip-auto" class="btn ghost small" type="button"></button>
+            </div>
+          </div>
           <div class="field color-field">
             <span class="muted" data-i18n="look.color">Color</span>
             <button id="f-color" class="color-btn" type="button" data-i18n-title="look.pick"><span class="sw"></span><span class="lbl"></span></button>
