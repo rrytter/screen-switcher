@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, Notification, shell, clipboard, screen, nativeTheme } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, Notification, shell, clipboard, screen, nativeTheme, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
@@ -234,7 +234,12 @@ function publicState() {
     lastSceneId: config.lastSceneId, shortcutStatus, inputProfiles: config.inputProfiles || {},
     lang: I18n.getLang(), systemLang: I18n.detect(app.getLocale()),
     autostart: isAutostart(),
+    accent: accentColor(),
   };
+}
+/** Windows accent color ("#rrggbb"), or null. */
+function accentColor() {
+  try { const c = systemPreferences.getAccentColor(); return /^[0-9a-f]{6}/i.test(c) ? '#' + c.slice(0, 6).toLowerCase() : null; } catch { return null; }
 }
 
 // Language: "language" setting (system / en / fr); "system" = Windows language (English if unsupported)
@@ -374,6 +379,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     // language: setting, else Windows language (French if fr-*), else English
     applyLang();
+    systemPreferences.on('accent-color-changed', () => win?.webContents.send('state', publicState()));
     app.setAppUserModelId(APP_ID);
     ensureStartMenuShortcut();
     migrateAutostart();

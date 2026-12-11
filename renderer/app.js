@@ -677,7 +677,7 @@ $('#opt-lang').onchange = async (e) => {
   location.reload();
 };
 window.addEventListener('resize', () => draft && renderLayout());
-window.api.onState((s) => { state = s; render(); });
+window.api.onState((s) => { state = s; Theme.setAccent(s.accent); render(); });
 // quick detection sent after each scene (without the costly DDC info): keep the DDC info we had
 window.api.onHardware((h) => {
   if (!h) return;
@@ -693,6 +693,7 @@ window.api.onHardware((h) => {
 (async () => {
   state = await window.api.state();
   if ((state.settings.theme || 'system') !== Theme.pref) Theme.set(state.settings.theme);
+  Theme.setAccent(state.accent);
   I18n.setLang(state.lang);
   document.documentElement.lang = state.lang;
   applyI18n();     // before the icons: textContent replaces the content

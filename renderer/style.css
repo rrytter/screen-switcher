@@ -1,9 +1,9 @@
-/* Two themes (data-theme on <html>, set by theme.js): dark by default, light; violet accent */
+/* Two themes (data-theme on <html>, set by theme.js): dark by default, light; Windows accent color (theme.js), violet fallback */
 :root, :root[data-theme=dark] {
   --bg: #111113; --panel: #17171a; --card: #1c1c20; --field: #111113; --field-hover: #1a1a1e;
   --line: #26262b; --line-soft: #222226; --btn: #26262b; --btn-hover: #303036; --hover: #1d1c22; --sel: #1f1e26;
   --text: #ececef; --muted: #8e8e97; --faint: #6b6b74;
-  --accent: #8b5cf6; --accent-hover: #9b70f8; --accent-text: #c4b5fd; --accent-soft: rgba(139, 92, 246, .16);
+  --accent: #8b5cf6; --accent-hover: #9b70f8; --accent-text: #c4b5fd; --accent-soft: rgba(139, 92, 246, .16); --on-accent: #fff;
   --seg-on: #2c2c33; --seg-primary: #3a2f63; --seg-off: #3b1f24; --seg-off-text: #fca5a5;
   --mon: #24232b; --mon-line: #4a4858; --mon-primary: #2a2440;
   --ok: #4ade80; --warn: #f5a524; --bad: #f87171;
@@ -14,7 +14,7 @@
   --bg: #f3f3f5; --panel: #fafafa; --card: #ffffff; --field: #f6f6f8; --field-hover: #eeeef1;
   --line: #e2e2e6; --line-soft: #ededf0; --btn: #ffffff; --btn-hover: #f3f3f6; --hover: #e9e9ee; --sel: #e9e6f8;
   --text: #1b1b1f; --muted: #5f5f68; --faint: #7a7a83;
-  --accent: #7c5cf0; --accent-hover: #6d4fe0; --accent-text: #6d4fe0; --accent-soft: rgba(124, 92, 240, .12);
+  --accent: #7c5cf0; --accent-hover: #6d4fe0; --accent-text: #6d4fe0; --accent-soft: rgba(124, 92, 240, .12); --on-accent: #fff;
   --seg-on: #ffffff; --seg-primary: #7c5cf0; --seg-off: #fde2e2; --seg-off-text: #b42318;
   --mon: #eeeef2; --mon-line: #b9b9c2; --mon-primary: #ece8fd;
   --ok: #15803d; --warn: #b45309; --bad: #c42b1c;
@@ -111,7 +111,7 @@ select option { background: var(--card); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--btn); color: var(--text); border: 1px solid var(--line); border-radius: 9px; height: 36px; padding: 0 14px; font: inherit; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: var(--btn-hover); }
-.btn.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; padding: 0 18px; }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); font-weight: 600; padding: 0 18px; }
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.subtle { background: transparent; color: var(--muted); }
 .btn.subtle:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
@@ -137,8 +137,7 @@ select option { background: var(--card); }
 .seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .seg button:hover:not(:disabled):not(.sel) { color: var(--text); background: var(--hover); }
 .seg button.sel { background: var(--seg-on); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
-.seg button.sel[data-value=primary], #opt-theme button.sel { background: var(--seg-primary); color: #fff; }
-:root[data-theme=dark] #opt-theme button.sel { color: #fff; }
+.seg button.sel[data-value=primary], #opt-theme button.sel { background: var(--seg-primary); color: var(--on-accent); }
 .seg button.sel[data-value=off] { background: var(--seg-off); color: var(--seg-off-text); }
 .seg button:disabled { opacity: .35; cursor: default; }
 
@@ -186,7 +185,7 @@ label.set-row { cursor: pointer; }
 .switch { appearance: none; position: relative; width: 40px; height: 20px; margin: 0; padding: 0; border-radius: 10px; border: 1px solid var(--muted); background: transparent; cursor: pointer; flex: none; }
 .switch::after { content: ""; position: absolute; left: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transition: left .15s; }
 .switch:checked { background: var(--accent); border-color: var(--accent); }
-.switch:checked::after { left: 23px; top: 3px; width: 12px; height: 12px; background: #fff; }
+.switch:checked::after { left: 23px; top: 3px; width: 12px; height: 12px; background: var(--on-accent); }
 .switch:hover { background-color: var(--field-hover); }
 .switch:checked:hover { background: var(--accent-hover); }
 @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
