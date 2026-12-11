@@ -1,0 +1,3 @@
+# Native.cs is also compiled by Windows PowerShell 5.1 (C# 5, no #nullable): no nullable analysis in the C# app
+[native/Native.cs]
+generated_code = true
