@@ -34,6 +34,25 @@
     monitor: 'blue', dual: 'violet', 'monitor-laptop': 'teal', laptop: 'teal', projector: 'amber',
     tv: 'pink', gamepad: 'red', headphones: 'green', moon: 'slate', unknown: 'slate',
   };
+  // Extra swatches of the color picker (stored as custom "#rrggbb" colors).
+  const EXTRA_SWATCHES = ['#eab308', '#f97316', '#06b6d4', '#6366f1', '#d946ef', '#a16207', '#ffffff'];
+
+  const HEX = /^#[0-9a-f]{6}$/i;
+  /** A custom color: "#rrggbb". */
+  const isHexColor = (c) => typeof c === 'string' && HEX.test(c);
+  const isColor = (c) => !!COLORS[c] || isHexColor(c);
+  /** Darkens "#rrggbb" (factor 0..1 of each channel). */
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = (v) => Math.round(v * f).toString(16).padStart(2, '0');
+    return '#' + ch(n >> 16) + ch((n >> 8) & 255) + ch(n & 255);
+  }
+  /** [top, bottom] of a tile's gradient: preset key, or custom "#rrggbb" darkened toward the bottom. */
+  function gradientOf(color) {
+    if (COLORS[color]) return COLORS[color];
+    if (isHexColor(color)) return [color.toLowerCase(), shade(color, 0.42)];
+    return COLORS.blue;
+  }
 
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -51,15 +70,21 @@
   }
 
   /**
-   * Effective icon and color: explicit choice (not "auto") > scene setting > automatic.
-   * @param scene { name, icon?, color? }
-   * @param over  { icon?, color? } override (e.g. settings of a Stream Deck key)
+   * Effective icon and colors: explicit choice (not "auto") > scene setting > automatic.
+   * color: preset key or custom "#rrggbb" (top of the gradient; a preset sets both stops);
+   * color2: custom bottom of the gradient (else derived from color); fg: icon and text color (else white).
+   * @param scene { name, icon?, color?, color2?, fg? }
+   * @param over  { icon?, color? } override (e.g. settings of a Stream Deck key); its color drops the scene's color2
    */
   function lookOf(scene, over) {
     const pick = (a, b) => (a && a !== 'auto' ? a : b && b !== 'auto' ? b : null);
     const glyph = pick(over && over.icon, scene && scene.icon) || guessGlyph(scene && scene.name);
+    const overColor = over && over.color && over.color !== 'auto';
     const color = pick(over && over.color, scene && scene.color) || DEFAULT_COLOR[glyph] || 'blue';
-    return { glyph: GLYPHS[glyph] ? glyph : 'monitor', color: COLORS[color] ? color : 'blue' };
+    const look = { glyph: GLYPHS[glyph] ? glyph : 'monitor', color: isColor(color) ? color : 'blue' };
+    if (!overColor && scene && isHexColor(scene.color2)) look.color2 = scene.color2;
+    if (scene && isHexColor(scene.fg)) look.fg = scene.fg;
+    return look;
   }
 
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -68,12 +93,14 @@
 
   /**
    * SVG of a tile.
-   * @param look  { glyph, color }
+   * @param look  { glyph, color, color2?, fg? }
    * @param opts  { label?: text under the drawing, dim?: darken, size?: px }
    */
   function tileSvg(look, opts) {
     const o = opts || {};
-    const [top, bottom] = COLORS[look.color] || COLORS.blue;
+    const [top, auto2] = gradientOf(look.color);
+    const bottom = isHexColor(look.color2) ? look.color2 : auto2;
+    const fg = isHexColor(look.fg) ? look.fg : '#fff';
     const id = 'ss' + (++seq).toString(36);
     let text = o.label != null ? String(o.label).trim() : null;
     // without a label, the drawing is centered vertically
@@ -82,18 +109,18 @@
     if (text != null) {
       if (text.length > 16) text = text.slice(0, 15) + '…';
       const fs = text.length <= 8 ? 22 : text.length <= 11 ? 19 : 16;
-      label = `<text x="72" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="${fs}" fill="#fff">${esc(text)}</text>`;
+      label = `<text x="72" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="${fs}" fill="${fg}">${esc(text)}</text>`;
     }
     const size = o.size ? ` width="${o.size}" height="${o.size}"` : ' width="144" height="144"';
     const y0 = text == null ? -10 : 0;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${size}>` +
       `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>` +
-      `<radialGradient id="${id}h" cx="0.5" cy="0" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
-      `<rect y="${y0}" width="144" height="144" fill="url(#${id}g)"/><rect y="${y0}" width="144" height="144" fill="url(#${id}h)"/>` +
-      `<g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[look.glyph] || GLYPHS.monitor}</g>` +
+      '</defs>' +
+      `<rect y="${y0}" width="144" height="144" fill="url(#${id}g)"/>` +
+      `<g fill="none" stroke="${fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${(GLYPHS[look.glyph] || GLYPHS.monitor).replace(/#fff/g, fg)}</g>` +
       label + (o.dim ? `<rect y="${y0}" width="144" height="144" fill="#000" fill-opacity=".55"/>` : '') +
       '</svg>';
   }
 
-  return { GLYPHS, GLYPH_NAMES, COLORS, COLOR_NAMES, DEFAULT_COLOR, guessGlyph, lookOf, tileSvg };
+  return { GLYPHS, GLYPH_NAMES, COLORS, COLOR_NAMES, DEFAULT_COLOR, EXTRA_SWATCHES, isHexColor, gradientOf, guessGlyph, lookOf, tileSvg };
 });

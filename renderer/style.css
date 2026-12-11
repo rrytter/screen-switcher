@@ -151,3 +151,41 @@ kbd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; paddin
 .dialog .bad { color: var(--bad); }
 .dialog .warn-t { color: var(--warn); font-weight: 600; }
 .muted-l { opacity: .75; font-size: 12px; margin-left: 4px; }
+
+/* --- scene color picker --- */
+.color-field, .icon-field { position: relative; }
+.color-btn { display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 34px 0 8px; border: 1px solid transparent; border-radius: 6px; font: inherit; color: var(--text); cursor: pointer; background: var(--field) url("chevron.svg") no-repeat right 12px center / 12px 12px; }
+.color-btn:hover { background-color: var(--field-hover); }
+.color-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.color-btn .sw { width: 22px; height: 22px; display: flex; }
+.color-btn .sw svg { border-radius: 5px; }
+.color-pop { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: auto auto; gap: 14px 16px; padding: 14px; background: #262626; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.cp-left { display: flex; flex-direction: column; gap: 14px; }
+.cp-sv { position: relative; width: 220px; height: 150px; border-radius: 6px; cursor: crosshair; touch-action: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--hue, red); }
+.cp-hue { position: relative; height: 12px; border-radius: 6px; cursor: pointer; touch-action: none;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.cp-knob { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); pointer-events: none; }
+.cp-hue .cp-knob { top: 50%; }
+.cp-right { display: flex; flex-direction: column; gap: 8px; width: 196px; }
+.cp-hex { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+.cp-hex input { font-family: "Cascadia Mono", Consolas, monospace; text-transform: uppercase; width: 110px; }
+.cp-swatches { display: grid; grid-template-columns: repeat(8, 20px); gap: 4px; }
+.cp-swatches button { width: 20px; height: 20px; padding: 0; border: none; border-radius: 4px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
+.cp-swatches button:hover { transform: scale(1.12); }
+.cp-swatches button.sel { box-shadow: 0 0 0 2px #262626, 0 0 0 4px var(--text); }
+#cp-auto { align-self: flex-start; margin-top: 4px; }
+#cp-auto.sel { border-color: var(--accent); background: var(--accent-soft); }
+.cp-targets { grid-column: 1 / -1; display: flex; gap: 4px; }
+.cp-targets button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.cp-targets button:hover { background: #333; }
+.cp-targets button.sel { border-color: var(--accent); background: var(--accent-soft); }
+.cp-targets .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.color-btn .gl { display: flex; color: var(--accent-hover); }
+.icon-pop { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #262626; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.ip-grid { display: grid; grid-template-columns: repeat(5, 48px); gap: 6px; }
+.ip-grid button { display: flex; align-items: center; justify-content: center; height: 48px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--accent-hover); cursor: pointer; }
+.ip-grid button:hover { background: #333; }
+.ip-grid button.sel { background: var(--accent-soft); border-color: var(--accent); }
+#ip-auto { align-self: flex-start; }
+#ip-auto.sel { border-color: var(--accent); background: var(--accent-soft); }
