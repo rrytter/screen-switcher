@@ -11,9 +11,16 @@ A scene can:
 
 Unneeded commands are skipped (display already primary, already on/off, input or audio already set).
 
-The interface is in English or French, following the Windows language (can be changed in **Settings**).
+The interface is in English or French, following the Windows language, and in a dark or light theme, following the Windows mode, with your Windows accent color (both can be changed in **Settings**).
 
-![Scene editor](docs/screenshots/editor.png)
+![Scene editor, dark theme](docs/screenshots/editor-dark.png)
+
+<details>
+<summary>Light theme</summary>
+
+![Scene editor, light theme](docs/screenshots/editor-light.png)
+
+</details>
 
 <p align="center"><img src="docs/screenshots/stream-deck-keys.png" alt="Scenes on a Stream Deck Mini: the active scene is bright, the others are dimmed" width="380"></p>
 <p align="center"><sub>Optional Stream Deck plugin: one key per scene, the active scene stands out.</sub></p>
@@ -32,12 +39,12 @@ The app lives in the notification area (purple icon). Closing the window does no
 
 1. **New scene**, give it a name.
 2. **Keyboard shortcut**: click the field, then press the combination (e.g. Ctrl+Alt+F1).
-3. **Displays**: for each display, choose whether to enable/disable it, make it primary, and its input source.
+3. **Displays**: for each display, choose **Unchanged**, **On**, **Primary** (on and primary, one display at most) or **Off**, and its input source. Clicking a display in the layout also makes it primary.
 4. **Audio output** if needed, then **Apply** (saves and applies the scene).
 
-**Appearance**: the scene's icon and color (guessed from its name by default; any color through the color picker or a preset swatch, with separate top, bottom and icon/text colors), also used by the Stream Deck plugin.
+**Appearance**: the scene's icon and color (guessed from its name by default; a preset swatch, or any color through the **…** picker, with separate top, bottom and icon/text colors), also used by the Stream Deck plugin.
 
-Drag and drop in the list to reorder scenes.
+Drag and drop in the list to reorder scenes; the search box filters them.
 
 ## Monitor compatibility (input source)
 

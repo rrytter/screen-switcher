@@ -48,6 +48,8 @@ sealed class App : IDisposable
     {
         var hadConfig = LoadConfig();
         ApplyLang();
+        // Windows accent color changed: the page re-reads it from the state
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         SystemIntegration.EnsureStartMenuShortcut();
         SystemIntegration.MigrateAutostart();
         SystemIntegration.RegisterProtocol();
@@ -345,7 +347,26 @@ sealed class App : IDisposable
             ["devicePaths"] = Obj("devicePaths").DeepClone(), ["lastSceneId"] = config["lastSceneId"]?.DeepClone(),
             ["shortcutStatus"] = status, ["inputProfiles"] = Obj("inputProfiles").DeepClone(),
             ["lang"] = I18n.Lang, ["systemLang"] = I18n.SystemLang, ["autostart"] = SystemIntegration.IsAutostart(),
+            ["accent"] = AccentColor(),
         };
+    }
+
+    /// <summary>Windows accent color ("#rrggbb"), or null. DWM stores it as 0xAABBGGRR.</summary>
+    static string? AccentColor()
+    {
+        try
+        {
+            if (Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AccentColor", null) is int v)
+                return $"#{v & 0xff:x2}{(v >> 8) & 0xff:x2}{(v >> 16) & 0xff:x2}";
+        }
+        catch (Exception ex) { Log.Info("accent", ex.Message); }
+        return null;
+    }
+
+    void OnUserPreferenceChanged(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is Microsoft.Win32.UserPreferenceCategory.General or Microsoft.Win32.UserPreferenceCategory.Color or Microsoft.Win32.UserPreferenceCategory.VisualStyle)
+            window?.Send("state", PublicState());
     }
 
     // ---------------------------------------------------------------- UI calls (window.api)
@@ -426,6 +447,7 @@ sealed class App : IDisposable
             }
             case "window-on-monitor": return form.Bounds.IntersectsWith(RectOf(Arg(0)));
             case "window-move-away": return form.MoveAwayFrom(RectOf(Arg(0)));
+            case "window-theme": form.SetDark(Arg(0)?.GetValue<bool>() != false); return null;
             default: throw new Exception("Unknown command: " + cmd);
         }
     }
@@ -435,6 +457,7 @@ sealed class App : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         hotkeys.Dispose();
         tray.Dispose();
     }

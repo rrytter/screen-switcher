@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('api', {
   probe: (ref, value, waitMs) => ipcRenderer.invoke('ddc-probe', ref, value, waitMs),
   saveInputProfile: (model, profile) => ipcRenderer.invoke('save-input-profile', model, profile),
   windowOnMonitor: (mon) => ipcRenderer.invoke('window-on-monitor', mon),
+  windowTheme: (dark, pref) => ipcRenderer.invoke('window-theme', dark, pref),
   windowMoveAway: (mon) => ipcRenderer.invoke('window-move-away', mon),
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
   onHardware: (cb) => ipcRenderer.on('hardware', (_e, h) => cb(h)),
