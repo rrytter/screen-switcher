@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** Scene as saved by Screen Switcher (only the fields the plugin needs). */
-export type Scene = { id: string; name: string; shortcut?: string; icon?: string; color?: string };
+export type Scene = { id: string; name: string; shortcut?: string; icon?: string; color?: string; color2?: string; fg?: string };
 export type AppConfig = { scenes: Scene[]; lastSceneId: string | null; language?: string };
 
 const DIR = path.join(process.env.APPDATA ?? "", "screen-switcher");
@@ -15,7 +15,7 @@ function read(): AppConfig | null {
 	try {
 		const raw = JSON.parse(fs.readFileSync(FILE, "utf8"));
 		const scenes: Scene[] = Array.isArray(raw.scenes)
-			? raw.scenes.map((s: Scene) => ({ id: s.id, name: s.name, shortcut: s.shortcut, icon: s.icon, color: s.color }))
+			? raw.scenes.map((s: Scene) => ({ id: s.id, name: s.name, shortcut: s.shortcut, icon: s.icon, color: s.color, color2: s.color2, fg: s.fg }))
 			: [];
 		return { scenes, lastSceneId: raw.lastSceneId ?? null, language: raw.settings?.language };
 	} catch {

@@ -57,7 +57,7 @@ dotnet publish app -c Release -r win-x64 -o dist/csharp   # one self-contained e
 | `src/native.js` | JSON-lines bridge (stdin/stdout) to the persistent PowerShell helper |
 | `src/profiles.js` | DDC codes of non-standard monitors; loaded by `require` (main) **and** `<script>` (renderer) |
 | `src/i18n.js` | English / French strings; UMD shared by main, renderer and plugin (types in `i18n.d.ts`) |
-| `src/scene-icons.js` | scene tiles (SVG drawings, colors: a preset key or a custom `#rrggbb`, `lookOf`, `tileSvg`); UMD shared by the renderer **and** the Stream Deck plugin (imported by rollup, types in `scene-icons.d.ts`) |
+| `src/scene-icons.js` | scene tiles (SVG drawings, colors: `color` = preset key or custom `#rrggbb`, optional `color2` (gradient bottom) and `fg` (icon and text), `lookOf`, `tileSvg`); UMD shared by the renderer **and** the Stream Deck plugin (imported by rollup, types in `scene-icons.d.ts`) |
 | `src/preload.js` | `window.api` exposed to the renderer (contextIsolation) |
 | `native/helper.ps1` | request loop; compiles `Native.cs` (Add-Type) once at startup |
 | `native/Native.cs` | Windows interop: CCD API (`QueryDisplayConfig`/`SetDisplayConfig`), audio (`IPolicyConfig`, undocumented COM), DDC/CI (`dxva2`) |

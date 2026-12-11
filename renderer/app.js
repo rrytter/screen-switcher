@@ -144,11 +144,12 @@ function renderLook() {
   $('#f-tile').innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(draft), { size: 44 });
 }
 
-// --- scene color: preset key, custom "#rrggbb" or automatic (undefined) ---
+// --- scene colors, edited in one popover with three targets:
+// top = draft.color (preset key, custom "#rrggbb" or automatic), bottom = draft.color2, fg = draft.fg (icon and text)
 const colorName = (c) => (SceneIcons.isHexColor(c) ? c.toUpperCase() : t(`color.${c}`));
-const swatchBg = (c) => { const [a, b] = SceneIcons.gradientOf(c); return `linear-gradient(${a}, ${b})`; };
 const autoColor = () => SceneIcons.lookOf({ name: draft.name, icon: draft.icon }).color;
 const SWATCHES = [...Object.keys(SceneIcons.COLOR_NAMES), ...SceneIcons.EXTRA_SWATCHES];
+let colorTarget = 'top';
 let hsv = { h: 0, s: 0, v: 0 }; // picker position (kept while dragging: a hex loses the hue of grays)
 
 function hexToHsv(hex) {
@@ -163,15 +164,29 @@ function hsvToHex({ h, s, v }) {
   const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
   return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 }
-const topHex = (c) => SceneIcons.gradientOf(c)[0];
+/** Effective "#rrggbb" of each target (what the tile shows). */
+function targetHex(target) {
+  const look = SceneIcons.lookOf(draft);
+  const [top, bottom] = SceneIcons.gradientOf(look.color);
+  if (target === 'top') return top;
+  if (target === 'bottom') return look.color2 || bottom;
+  return look.fg || '#ffffff';
+}
+const FIELD = { top: 'color', bottom: 'color2', fg: 'fg' };
 
 function renderColor() {
-  const shown = draft.color || autoColor();
+  const look = SceneIcons.lookOf(draft);
   const btn = $('#f-color');
-  btn.querySelector('.sw').style.background = swatchBg(shown);
-  btn.querySelector('.lbl').textContent = draft.color ? colorName(draft.color) : t('look.autoWith', { name: colorName(shown) });
+  btn.querySelector('.sw').innerHTML = SceneIcons.tileSvg(look, { size: 22 });
+  const custom = draft.color2 || draft.fg;
+  btn.querySelector('.lbl').textContent = custom ? t('look.custom')
+    : draft.color ? colorName(draft.color) : t('look.autoWith', { name: colorName(look.color) });
   if ($('#color-pop').classList.contains('hidden')) return;
   const pop = $('#color-pop');
+  for (const b of pop.querySelectorAll('.cp-targets button')) {
+    b.classList.toggle('sel', b.dataset.target === colorTarget);
+    b.querySelector('.dot').style.background = targetHex(b.dataset.target);
+  }
   pop.querySelector('.cp-sv').style.setProperty('--hue', `hsl(${hsv.h} 100% 50%)`);
   const [svKnob, hueKnob] = pop.querySelectorAll('.cp-knob');
   svKnob.style.left = `${hsv.s * 100}%`; svKnob.style.top = `${(1 - hsv.v) * 100}%`;
@@ -179,30 +194,45 @@ function renderColor() {
   hueKnob.style.left = `${(hsv.h / 360) * 100}%`;
   hueKnob.style.background = `hsl(${hsv.h} 100% 50%)`;
   const hex = $('#cp-hex');
-  if (document.activeElement !== hex) hex.value = topHex(shown).toUpperCase();
-  const cur = draft.color && draft.color.toLowerCase();
-  for (const b of pop.querySelectorAll('.cp-swatches button')) b.classList.toggle('sel', b.dataset.color.toLowerCase() === cur);
-  $('#cp-auto').textContent = t('look.autoWith', { name: colorName(autoColor()) });
-  $('#cp-auto').classList.toggle('sel', !draft.color);
+  if (document.activeElement !== hex) hex.value = targetHex(colorTarget).toUpperCase();
+  const cur = (draft[FIELD[colorTarget]] || '').toLowerCase();
+  for (const b of pop.querySelectorAll('.cp-swatches button')) {
+    // bottom / icon: a preset swatch gives its main color as a custom color
+    const v = colorTarget === 'top' ? b.dataset.color : SceneIcons.gradientOf(b.dataset.color)[0];
+    b.classList.toggle('sel', v.toLowerCase() === cur);
+  }
+  const auto = $('#cp-auto');
+  auto.textContent = colorTarget === 'top' ? t('look.autoWith', { name: colorName(autoColor()) })
+    : colorTarget === 'bottom' ? t('look.bottomAuto') : t('look.fgAuto');
+  auto.classList.toggle('sel', !draft[FIELD[colorTarget]]);
 }
+/** Sets the current target (undefined = automatic). */
 function setColor(c, keepPicker) {
-  draft.color = c || undefined;
-  if (!keepPicker) hsv = hexToHsv(topHex(draft.color || autoColor()));
+  if (c && colorTarget !== 'top' && !SceneIcons.isHexColor(c)) c = SceneIcons.gradientOf(c)[0];
+  if (colorTarget === 'fg' && c === '#ffffff') c = undefined; // white = the default
+  draft[FIELD[colorTarget]] = c || undefined;
+  if (!keepPicker) hsv = hexToHsv(targetHex(colorTarget));
   renderLook();
+}
+function selectTarget(target) {
+  colorTarget = target;
+  hsv = hexToHsv(targetHex(target));
+  renderColor();
 }
 function openColorPop() {
   const pop = $('#color-pop');
   if (!pop.querySelector('.cp-swatches button')) {
     for (const c of SWATCHES) {
       const b = document.createElement('button');
-      b.type = 'button'; b.dataset.color = c; b.title = colorName(c); b.style.background = swatchBg(c);
+      const [a, z] = SceneIcons.gradientOf(c);
+      b.type = 'button'; b.dataset.color = c; b.title = colorName(c); b.style.background = `linear-gradient(${a}, ${z})`;
       b.onclick = () => setColor(c);
       pop.querySelector('.cp-swatches').append(b);
     }
+    for (const b of pop.querySelectorAll('.cp-targets button')) b.onclick = () => selectTarget(b.dataset.target);
   }
-  hsv = hexToHsv(topHex(draft.color || autoColor()));
   pop.classList.remove('hidden');
-  renderColor();
+  selectTarget('top');
 }
 function closeColorPop() { $('#color-pop').classList.add('hidden'); }
 

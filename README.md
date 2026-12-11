@@ -35,7 +35,7 @@ The app lives in the notification area (purple icon). Closing the window does no
 3. **Displays**: for each display, choose whether to enable/disable it, make it primary, and its input source.
 4. **Audio output** if needed, then **Apply** (saves and applies the scene).
 
-**Appearance**: the scene's icon and color (guessed from its name by default; any color through the color picker, or a preset swatch), also used by the Stream Deck plugin.
+**Appearance**: the scene's icon and color (guessed from its name by default; any color through the color picker or a preset swatch, with separate top, bottom and icon/text colors), also used by the Stream Deck plugin.
 
 Drag and drop in the list to reorder scenes.
 
