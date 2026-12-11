@@ -151,7 +151,14 @@ static class I18n
     /// <summary>Language from a locale code ("fr-FR"…); English by default.</summary>
     public static string Detect(string? locale) => Regex.IsMatch(locale ?? "", @"^fr\b", RegexOptions.IgnoreCase) ? "fr" : "en";
 
-    public static string SystemLang => Detect(CultureInfo.CurrentUICulture.Name);
+    /// <summary>
+    /// Windows UI language, or the one forced by a --lang=xx-XX argument (test instances, like Chromium's
+    /// --lang flag with the Electron app).
+    /// </summary>
+    public static string SystemLang => Detect(ForcedLocale ?? CultureInfo.CurrentUICulture.Name);
+
+    static readonly string? ForcedLocale = Environment.GetCommandLineArgs()
+        .Where(a => a.StartsWith("--lang=", StringComparison.OrdinalIgnoreCase)).Select(a => a[7..]).LastOrDefault();
 
     public static void SetLang(string? l) => Lang = l != null && Strings.ContainsKey(l) ? l : "en";
 

@@ -8,6 +8,7 @@ static class SystemIntegration
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RunName = "Screen Switcher";
+    const string OldRunName = "local.screen-switcher";   // former name (= former AppUserModelID)
 
     static string Quoted(string s) => "\"" + s + "\"";
 
@@ -23,6 +24,20 @@ static class SystemIntegration
         using var k = Registry.CurrentUser.CreateSubKey(RunKey);
         if (on) k.SetValue(RunName, Quoted(AppInfo.ExePath) + " --hidden");
         else if (k.GetValue(RunName) != null) k.DeleteValue(RunName);
+    }
+
+    /// <summary>Replaces the old Run entry (named after the old AppUserModelID) with the current one.</summary>
+    public static void MigrateAutostart()
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (k?.GetValue(OldRunName) == null) return;
+            k.DeleteValue(OldRunName);
+            SetAutostart(true);
+            Log.Info("autostart", "migrated " + OldRunName + " → " + RunName);
+        }
+        catch (Exception ex) { Log.Info("autostart", ex.Message); }
     }
 
     // ---- protocol: screenswitcher://scene/<name> opens this exe (forwarded to the running instance)
@@ -61,7 +76,11 @@ static class SystemIntegration
                 var sb = new System.Text.StringBuilder(1024);
                 link.GetPath(sb, sb.Capacity, IntPtr.Zero, 0);
                 link.GetArguments(out var args);
-                if (string.Equals(sb.ToString(), AppInfo.ExePath, StringComparison.OrdinalIgnoreCase) && args == "") return;
+                var icon = new System.Text.StringBuilder(1024);
+                link.GetIconLocation(icon, icon.Capacity, out _);
+                if (string.Equals(sb.ToString(), AppInfo.ExePath, StringComparison.OrdinalIgnoreCase) && args == ""
+                    && string.Equals(icon.ToString(), AppInfo.ExePath, StringComparison.OrdinalIgnoreCase)
+                    && ReadAppId((IPropertyStore)link) == AppInfo.AppId) return;
                 link = (IShellLinkW)new ShellLink();
                 file = (IPersistFile)link;
             }
@@ -71,7 +90,7 @@ static class SystemIntegration
             link.SetIconLocation(AppInfo.ExePath, 0);
             link.SetDescription(I18n.T("main.shortcutDesc"));
             var store = (IPropertyStore)link;
-            var key = new PROPERTYKEY { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };   // System.AppUserModel.ID
+            var key = AppIdKey;
             var pv = new PROPVARIANT { vt = 31 /* VT_LPWSTR */, p = Marshal.StringToCoTaskMemUni(AppInfo.AppId) };
             try { store.SetValue(ref key, ref pv); store.Commit(); }
             finally { Marshal.FreeCoTaskMem(pv.p); }
@@ -80,6 +99,25 @@ static class SystemIntegration
         }
         catch (Exception ex) { Log.Info("shortcut", ex.Message); }
     }
+
+    static PROPERTYKEY AppIdKey => new() { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };   // System.AppUserModel.ID
+
+    /// <summary>AppUserModelID stored in a loaded shortcut (null if none).</summary>
+    static string? ReadAppId(IPropertyStore store)
+    {
+        var key = AppIdKey;
+        store.GetValue(ref key, out var pv);
+        try { return pv.vt == 31 /* VT_LPWSTR */ ? Marshal.PtrToStringUni(pv.p) : null; }
+        finally { PropVariantClear(ref pv); }
+    }
+
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref PROPVARIANT pv);
+
+    // ---- foreground: a second launch lets the running instance bring its window to the front
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
+
+    /// <summary>Called by the second instance (which owns the foreground) before forwarding its arguments.</summary>
+    public static void AllowForeground() => AllowSetForegroundWindow(-1 /* ASFW_ANY */);
 
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
 

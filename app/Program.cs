@@ -36,6 +36,7 @@ static class Program
     {
         try
         {
+            SystemIntegration.AllowForeground();   // the running instance may then bring its window to the front
             using var pipe = new NamedPipeClientStream(".", InstanceName, PipeDirection.Out);
             pipe.Connect(3000);
             var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(args));

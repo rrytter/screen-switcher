@@ -35,15 +35,17 @@ dotnet publish app -c Release -r win-x64 -o dist/csharp   # one self-contained e
 
 | File | Role |
 |---|---|
-| `Program.cs` | single instance (named mutex) + named pipe forwarding a second launch's arguments |
-| `App.cs` | port of `main.js`: config (`JsonObject`, unknown fields kept), scenes, tray (`NotifyIcon`), notifications (balloons), UI calls |
+| `Program.cs` | single instance (named mutex) + named pipe forwarding a second launch's arguments (`AllowSetForegroundWindow` first, so the window can come to the front) |
+| `App.cs` | port of `main.js`: config (`JsonObject`, unknown fields kept), scenes, tray menu, notifications, UI calls |
+| `TrayIcon.cs` | notification-area icon on `Shell_NotifyIcon` (not WinForms' `NotifyIcon`, which can't send a silent notification with the app icon); re-added when Explorer restarts |
 | `MainForm.cs` | WebView2 window; page at `https://screen-switcher.local/renderer/index.html`; injected `window.api` (same API as `preload.js`, over `postMessage`); disposed when closed (tray-only ≈ 18 MB private) |
 | `NativeService.cs` | port of `helper.ps1` (scene steps in the same order), serialized on a background thread |
 | `Hotkeys.cs` | `RegisterHotKey`, parses the accelerators the UI captures (`Control+Alt+F1`…) |
-| `SystemIntegration.cs` | autostart (`HKCU\…\Run`), protocol, Start menu shortcut with AUMID |
+| `SystemIntegration.cs` | autostart (`HKCU\…\Run`, old `local.screen-switcher` entry migrated), protocol, Start menu shortcut with AUMID |
 | `Shared.cs` | paths, log (`%LOCALAPPDATA%\screen-switcher\app.log`), texts read from `src/i18n.js`, `readBack` read from `src/profiles.js` (parsed, not executed: keep their one-entry-per-line format) |
 
 - `native/Native.cs` is compiled by both apps: keep it **C# 5** (Windows PowerShell's `Add-Type`; even `#nullable` inside an inactive `#if` breaks it). `.editorconfig` marks it as generated code to silence nullable warnings.
+- `--lang=en-US` forces the system language, like with the Electron app.
 - `SS_USER_DATA=<folder>` gives a separate test instance (config, log, WebView2 cache, single-instance name); `SS_EMBEDDED=1` forces the embedded web files.
 - Launched from Claude Desktop, it runs inside the MSIX container (see Known pitfalls): launch through `explorer.exe <exe>` to run it for real.
 

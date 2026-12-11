@@ -12,7 +12,7 @@ namespace ScreenSwitcher;
 /// </summary>
 sealed class App : IDisposable
 {
-    readonly NotifyIcon tray;
+    readonly TrayIcon tray;
     readonly Hotkeys hotkeys = new();
     MainForm? window;
 
@@ -33,8 +33,8 @@ sealed class App : IDisposable
 
     public App()
     {
-        tray = new NotifyIcon { Icon = LoadIcon(SystemInformation.SmallIconSize), Text = AppInfo.Name, Visible = true };
-        tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowWindow(); };
+        tray = new TrayIcon(LoadIcon(SystemInformation.SmallIconSize), LoadIcon(SystemInformation.IconSize), AppInfo.Name);
+        tray.Click += (_, _) => ShowWindow();
     }
 
     public static Icon LoadIcon(Size size)
@@ -49,6 +49,7 @@ sealed class App : IDisposable
         var hadConfig = LoadConfig();
         ApplyLang();
         SystemIntegration.EnsureStartMenuShortcut();
+        SystemIntegration.MigrateAutostart();
         SystemIntegration.RegisterProtocol();
         try
         {
@@ -269,10 +270,8 @@ sealed class App : IDisposable
     void Notify(string title, string body, bool force = false)
     {
         if (!force && Settings["notify"] is JsonValue v && v.GetValueKind() == JsonValueKind.False) return;
-        tray.BalloonTipTitle = title;
-        tray.BalloonTipText = body.Length > 0 ? body : " ";
-        tray.BalloonTipIcon = force && title != AppInfo.Name ? ToolTipIcon.Error : ToolTipIcon.None;
-        tray.ShowBalloonTip(3000);
+        // silent, like the Electron app's notifications; error icon for failures
+        tray.Notify(title, body, force && title != AppInfo.Name);
     }
 
     // ---------------------------------------------------------------- shortcuts
@@ -301,7 +300,7 @@ sealed class App : IDisposable
         var lastId = Str(config, "lastSceneId");
         var last = lastId != null ? FindScene(lastId) : null;
         var tip = AppInfo.Name + (last != null ? " — " + Str(last, "name") : "");
-        tray.Text = tip.Length > 127 ? tip[..127] : tip;
+        tray.Text = tip;
 
         var old = tray.ContextMenuStrip;
         var menu = new ContextMenuStrip { ShowCheckMargin = true, ShowImageMargin = false };
@@ -390,7 +389,13 @@ sealed class App : IDisposable
                     ["url"] = $"{AppInfo.Protocol}://scene/{Uri.EscapeDataString(name)}",
                 };
             }
-            case "copy": Clipboard.SetText(Arg(0)?.ToString() ?? ""); return true;
+            case "copy":
+            {
+                // Clipboard.SetText rejects an empty string; a JSON string node gives its value, not its quoted form
+                var text = Arg(0) is JsonValue v && v.TryGetValue<string>(out var str) ? str : Arg(0)?.ToJsonString() ?? "";
+                if (text.Length > 0) Clipboard.SetText(text); else Clipboard.Clear();
+                return true;
+            }
             // "Test" button: the last sent value changes, so the next scene must not skip this monitor
             case "test-input":
             {
@@ -431,7 +436,6 @@ sealed class App : IDisposable
     public void Dispose()
     {
         hotkeys.Dispose();
-        tray.Visible = false;
         tray.Dispose();
     }
 }
