@@ -100,6 +100,8 @@
     const o = opts || {};
     const [top, auto2] = gradientOf(look.color);
     const bottom = isHexColor(look.color2) ? look.color2 : auto2;
+    // the white sheen only goes with the automatic gradient: with a custom bottom, the tile shows exactly the chosen colors
+    const sheen = !isHexColor(look.color2);
     const fg = isHexColor(look.fg) ? look.fg : '#fff';
     const id = 'ss' + (++seq).toString(36);
     let text = o.label != null ? String(o.label).trim() : null;
@@ -116,7 +118,7 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${size}>` +
       `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>` +
       `<radialGradient id="${id}h" cx="0.5" cy="0" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
-      `<rect y="${y0}" width="144" height="144" fill="url(#${id}g)"/><rect y="${y0}" width="144" height="144" fill="url(#${id}h)"/>` +
+      `<rect y="${y0}" width="144" height="144" fill="url(#${id}g)"/>` + (sheen ? `<rect y="${y0}" width="144" height="144" fill="url(#${id}h)"/>` : '') +
       `<g fill="none" stroke="${fg}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${(GLYPHS[look.glyph] || GLYPHS.monitor).replace(/#fff/g, fg)}</g>` +
       label + (o.dim ? `<rect y="${y0}" width="144" height="144" fill="#000" fill-opacity=".55"/>` : '') +
       '</svg>';
