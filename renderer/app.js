@@ -43,20 +43,24 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ------------------------------------------------------------ list
+const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function renderList() {
   const ul = $('#scene-list');
   ul.innerHTML = '';
-  for (const s of state.scenes) {
+  const q = norm($('#scene-search').value.trim());
+  const shown = state.scenes.filter((s) => !q || norm(s.name).includes(q));
+  $('#search-none').classList.toggle('hidden', shown.length > 0 || !q);
+  for (const s of shown) {
     const li = document.createElement('li');
     li.className = (s.id === selId ? 'sel ' : '') + (s.id === state.lastSceneId ? 'active' : '');
     const tile = document.createElement('span'); tile.className = 'tile';
-    tile.innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(s), { size: 34 });
+    tile.innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(s), { size: 30 });
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s.name || t('unnamed');
     li.append(tile, nm);
     if (s.shortcut) {
       const k = document.createElement('span');
       k.className = 'kbd ' + (state.shortcutStatus[s.id] || '');
-      k.textContent = prettyKeys(s.shortcut).replace(/ \+ /g, '+');
+      k.textContent = prettyKeys(s.shortcut).replace(/ \+ /g, ' ');
       li.append(k);
     }
     // reorder by drag and drop
@@ -110,18 +114,14 @@ function render() {
   $('#form').classList.toggle('hidden', !draft);
   $('#opt-autostart').checked = state.autostart;
   $('#opt-notify').checked = state.settings.notify;
+  for (const b of document.querySelectorAll('#opt-theme button')) b.classList.toggle('sel', b.dataset.value === (state.settings.theme || 'system'));
   if (!draft) return;
 
-  $('#f-name').value = draft.name || '';
+  if (document.activeElement !== $('#f-name')) $('#f-name').value = draft.name || '';
   renderLook();
-  $('#f-shortcut').textContent = capturing ? t('shortcut.capturing') : (prettyKeys(draft.shortcut) || t('shortcut.none'));
-  $('#f-shortcut').classList.toggle('capturing', capturing);
+  renderShortcut();
   const saved = state.scenes.find((x) => x.id === draft.id);
-  const st = $('#shortcut-status');
-  // only show problems (shortcut taken, duplicate…) or an unsaved change
-  const status = saved && saved.shortcut === draft.shortcut ? statusText(state.shortcutStatus[draft.id]) : null;
-  if (status) { st.textContent = status[0]; st.className = status[1]; }
-  else { st.textContent = draft.shortcut && (!saved || saved.shortcut !== draft.shortcut) ? t('shortcut.saveToActivate') : ''; st.className = 'muted'; }
+  renderStatus();
 
   renderLaunch(saved);
   renderLayout();
@@ -129,7 +129,42 @@ function render() {
   renderAudio();
 }
 
-// scene icon and colors (also used by the Stream Deck plugin)
+// under the name: new / unsaved changes / active scene
+function renderStatus() {
+  const el = $('#f-status');
+  const saved = state.scenes.find((x) => x.id === draft.id);
+  // comparable form: sorted keys, no empty values (an emptied list = no list)
+  const canon = (v) => (Array.isArray(v) ? v.map(canon)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort()
+      .filter((k) => v[k] != null && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length)).map((k) => [k, canon(v[k])]))
+      : v);
+  const strip = (o) => JSON.stringify(canon({ ...o, audio: o.audio ? o.audio.id : null, name: (o.name || '').trim() }));
+  el.textContent = '';
+  if (!saved) { el.textContent = t('status.new'); return; }
+  const parts = [];
+  if (state.lastSceneId === draft.id) { const s = document.createElement('span'); s.className = 'on'; s.textContent = t('status.active'); parts.push(s); }
+  if (strip(saved) !== strip({ ...draft, name: $('#f-name').value })) parts.push(t('status.unsaved'));
+  parts.forEach((p, i) => { if (i) el.append(' · '); el.append(p); });
+}
+// shortcut as key caps; the line under the title shows problems or an unsaved change
+function renderShortcut() {
+  const btn = $('#f-shortcut');
+  btn.classList.toggle('capturing', capturing);
+  btn.innerHTML = '';
+  if (capturing) btn.textContent = t('shortcut.capturing');
+  else if (!draft.shortcut) { const n = document.createElement('span'); n.className = 'none'; n.textContent = t('shortcut.none'); btn.append(n); }
+  else for (const k of prettyKeys(draft.shortcut).split(' + ')) { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k; btn.append(c); }
+  $('#btn-clear-shortcut').classList.toggle('hidden', !draft.shortcut || capturing);
+  const saved = state.scenes.find((x) => x.id === draft.id);
+  const st = $('#shortcut-status');
+  const status = saved && saved.shortcut === draft.shortcut ? statusText(state.shortcutStatus[draft.id]) : null;
+  if (status) { st.textContent = status[0]; st.className = status[1]; }
+  else if (draft.shortcut && (!saved || saved.shortcut !== draft.shortcut)) { st.textContent = t('shortcut.saveToActivate'); st.className = 'pending'; }
+  else if (draft.shortcut) { st.textContent = t('card.shortcut.desc'); st.className = 'ok'; }
+  else { st.textContent = t('card.shortcut.desc'); st.className = ''; }
+}
+
+// scene icon and colors
 /** A drawing alone (no tile), in the current text color. */
 const glyphSvg = (g, size) => `<svg viewBox="0 10 144 104" width="${size}" height="${size}"><g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${SceneIcons.GLYPHS[g].replace(/#fff/g, 'currentColor')}</g></svg>`;
 function renderLook() {
@@ -144,7 +179,9 @@ function renderLook() {
     $('#ip-auto').classList.toggle('sel', !draft.icon);
   }
   renderColor();
-  $('#f-tile').innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(draft), { size: 44 });
+  $('#f-tile').innerHTML = SceneIcons.tileSvg(SceneIcons.lookOf(draft), { size: 56 });
+  renderSwatches();
+  if (draft) renderStatus();
 }
 
 // --- scene colors, edited in one popover with three targets:
@@ -178,12 +215,12 @@ function targetHex(target) {
 const FIELD = { top: 'color', bottom: 'color2', fg: 'fg' };
 
 function renderColor() {
-  const look = SceneIcons.lookOf(draft);
+  // "…" button: shows the tile when the colors are not a preset (custom color, gradient or icon color)
   const btn = $('#f-color');
-  btn.querySelector('.sw').innerHTML = SceneIcons.tileSvg(look, { size: 22 });
-  const custom = draft.color2 || draft.fg;
-  btn.querySelector('.lbl').textContent = custom ? t('look.custom')
-    : draft.color ? colorName(draft.color) : t('look.autoWith', { name: colorName(look.color) });
+  const custom = !!(draft.color2 || draft.fg || SceneIcons.isHexColor(draft.color));
+  btn.classList.toggle('sel', custom);
+  btn.style.background = custom ? `linear-gradient(${targetHex('top')}, ${targetHex('bottom')})` : '';
+  btn.querySelector('.sw').textContent = custom ? '' : '…';
   if ($('#color-pop').classList.contains('hidden')) return;
   const pop = $('#color-pop');
   for (const b of pop.querySelectorAll('.cp-targets button')) {
@@ -236,6 +273,26 @@ function openColorPop() {
   }
   pop.classList.remove('hidden');
   selectTarget('top');
+}
+// preset strip of the Appearance card: a preset sets the whole look (drops a custom gradient bottom / icon color);
+// the selected one = explicit preset, or the automatic color (dimmer ring)
+function renderSwatches() {
+  const box = $('#look-swatches');
+  if (!box.firstChild) {
+    for (const c of Object.keys(SceneIcons.COLOR_NAMES)) {
+      const b = document.createElement('button');
+      const [a, z] = SceneIcons.gradientOf(c);
+      b.type = 'button'; b.dataset.color = c; b.title = t(`color.${c}`); b.style.background = `linear-gradient(${a}, ${z})`;
+      b.onclick = () => { draft.color = draft.color === c ? undefined : c; draft.color2 = undefined; draft.fg = undefined; renderLook(); };
+      box.append(b);
+    }
+  }
+  const custom = draft.color2 || draft.fg || SceneIcons.isHexColor(draft.color);
+  const cur = custom ? null : draft.color || null;
+  for (const b of box.children) {
+    b.classList.toggle('sel', b.dataset.color === cur);
+    b.title = t(`color.${b.dataset.color}`) + (!cur && !custom && b.dataset.color === autoColor() ? ` · ${t('look.auto')}` : '');
+  }
 }
 function closeColorPop() { $('#color-pop').classList.add('hidden'); }
 function closePops() { closeColorPop(); $('#icon-pop').classList.add('hidden'); }
@@ -312,6 +369,14 @@ function allScreens() {
 const sameScreen = (ref, m) => !!ref && ((ref.hwId && ref.hwId === m.hwId) || (ref.devicePath && ref.devicePath === m.devicePath));
 const displayState = (m) => { const d = (draft.displays || []).find((x) => x.devicePath && x.devicePath === m.devicePath); return d ? d.enabled : undefined; };
 
+// state of a display in the scene: '' (unchanged) / 'on' / 'primary' (on + primary) / 'off'
+function displayMode(m) {
+  const ds = displayState(m);
+  if (sameScreen(draft.primary, m) && ds !== false) return 'primary';
+  return ds === true ? 'on' : ds === false ? 'off' : '';
+}
+const refOf = (m) => ({ hwId: m.hwId || undefined, device: m.device || undefined, devicePath: m.devicePath || undefined });
+
 function renderLayout() {
   const box = $('#layout');
   box.innerHTML = '';
@@ -327,48 +392,52 @@ function renderLayout() {
   for (const m of allScreens().filter((s) => s.inactive)) { boxes.push({ m, x: maxRight + 200, y: minY0, w: 1920, h: 1080 }); maxRight += 2120; }
   const minX = Math.min(...boxes.map((b) => b.x)), minY = Math.min(...boxes.map((b) => b.y));
   const maxX = Math.max(...boxes.map((b) => b.x + b.w)), maxY = Math.max(...boxes.map((b) => b.y + b.h));
-  const W = box.clientWidth - 20, H = box.clientHeight - 20;
+  const W = box.clientWidth - 32, H = box.clientHeight - 28;
   const k = Math.min(W / (maxX - minX), H / (maxY - minY));
-  const offX = 10 + (W - (maxX - minX) * k) / 2, offY = 10 + (H - (maxY - minY) * k) / 2;
+  const offX = 16 + (W - (maxX - minX) * k) / 2, offY = 14 + (H - (maxY - minY) * k) / 2;
   for (const { m, x, y, w, h } of boxes) {
     const d = document.createElement('div');
-    const ds = displayState(m);
-    const off = m.inactive ? ds !== true : ds === false;
-    const setsPrimary = !off && sameScreen(draft.primary, m);
+    const mode = displayMode(m);
+    const off = m.inactive ? mode === '' || mode === 'off' : mode === 'off';
     const inp = off ? null : (draft.inputs || []).find((i) => i.hwId && i.hwId === m.hwId);
-    d.className = 'mon' + (off ? ' off' : '') + (setsPrimary || inp || ds !== undefined ? ' changed' : '');
-    Object.assign(d.style, { left: offX + (x - minX) * k + 'px', top: offY + (y - minY) * k + 'px', width: w * k - 4 + 'px', height: h * k - 4 + 'px' });
+    d.className = 'mon' + (off ? ' off' : '') + (mode === 'primary' ? ' primary' : '');
+    Object.assign(d.style, { left: offX + (x - minX) * k + 'px', top: offY + (y - minY) * k + 'px', width: w * k - 6 + 'px', height: h * k - 6 + 'px' });
     const tt = document.createElement('div'); tt.className = 't'; tt.textContent = monName(m);
     d.append(tt);
     const tag = (txt, cls) => { const b = document.createElement('div'); b.className = cls; b.textContent = txt; d.append(b); };
-    if (ds === false) tag(t('tag.disabled'), 'tag');
-    else if (ds === true && m.inactive) tag(t('tag.enabled'), 'tag');
+    if (mode === 'primary') tag(t('disp.primary'), 'tag');
+    else if (mode === 'on') tag(t('disp.on'), 'tag');
+    else if (mode === 'off') tag(t('disp.off'), 's');
     else if (m.inactive) tag(t('tag.offUnchanged'), 's');
-    if (setsPrimary) tag(t('tag.primary'), 'tag');
-    if (inp) tag(t('tag.source', { name: inputName(inp.value, m) }), 'tag');
-    if (!off && !setsPrimary && !inp && ds === undefined) tag(t('tag.unchanged'), 's');
+    if (inp) tag(t('tag.source', { name: inputName(inp.value, m) }), 's');
+    // click = primary display (turns a disabled display on)
+    if (!off || m.devicePath) d.onclick = () => setMode(m, mode === 'primary' ? (displayState(m) === true ? 'on' : '') : 'primary');
     box.append(d);
   }
 }
 
-function setDisplay(m, value) {
+function setMode(m, mode) {
+  const ds = displayState(m);
   draft.displays = (draft.displays || []).filter((d) => d.devicePath !== m.devicePath);
-  if (value !== '') draft.displays.push({ devicePath: m.devicePath, name: monName(m), enabled: value === 'on' });
-  // a disabled display cannot be primary
-  if (value === 'off' && sameScreen(draft.primary, m)) draft.primary = null;
-  renderLayout(); renderMonitors();
+  const keep = (on) => { if (m.devicePath) draft.displays.push({ devicePath: m.devicePath, name: monName(m), enabled: on }); };
+  if (mode === 'on' || mode === 'off') keep(mode === 'on');
+  if (mode === 'primary') {
+    // primary = on + primary: a disabled display is turned on; an active one keeps its setting
+    if (m.inactive || ds !== undefined) keep(true);
+    draft.primary = refOf(m);
+  } else if (sameScreen(draft.primary, m)) draft.primary = null;
+  renderLayout(); renderMonitors(); renderStatus();
 }
 
 function renderMonitors() {
   const tb = $('#monitor-rows');
   tb.innerHTML = '';
   for (const m of allScreens()) {
-    const tr = document.createElement('tr');
-    const ds = displayState(m);
-    const willBeOff = m.inactive ? ds !== true : ds === false;
+    const tr = document.createElement('div'); tr.className = 'mrow';
+    const mode = displayMode(m);
 
     // editable name (stored by hwId and by devicePath, to find it again while disabled)
-    const c1 = document.createElement('td');
+    const c1 = document.createElement('div'); c1.className = 'mname';
     const alias = document.createElement('input');
     alias.className = 'alias'; alias.value = monName(m); alias.title = m.devicePath || m.hwId;
     alias.onchange = async () => {
@@ -381,31 +450,24 @@ function renderMonitors() {
     };
     const sub = document.createElement('div'); sub.className = 'sub';
     sub.textContent = m.inactive ? t('mon.offNow', { name: m.name || m.model })
-      : `${m.name || m.model} · ${m.device.replace('\\\\.\\', '')} · ${m.width}×${m.height} ${m.hz} Hz`;
+      : `${m.name || m.model} · ${m.width}×${m.height} · ${m.hz} Hz` + (m.primary ? ` · ${t('mon.current')}` : '');
     c1.append(alias, sub);
 
-    // state: enabled / disabled
-    const cD = document.createElement('td');
-    const dsel = document.createElement('select');
-    dsel.append(new Option(t('noChange'), ''), new Option(t('tag.enabled'), 'on'), new Option(t('tag.disabled'), 'off'));
-    dsel.value = ds === true ? 'on' : ds === false ? 'off' : '';
-    if (!m.devicePath) { dsel.disabled = true; dsel.title = t('disp.noId'); }
-    dsel.onchange = () => setDisplay(m, dsel.value);
-    cD.append(dsel);
-
-    // primary display
-    const c2 = document.createElement('td');
-    const lab = document.createElement('label'); lab.className = 'radio';
-    const r = document.createElement('input'); r.type = 'radio'; r.name = 'primary'; r.value = m.devicePath || m.hwId;
-    r.checked = sameScreen(draft.primary, m);
-    r.disabled = willBeOff;
-    r.title = willBeOff ? t('primary.enableFirst') : '';
-    r.onchange = () => { draft.primary = { hwId: m.hwId || undefined, device: m.device || undefined, devicePath: m.devicePath || undefined }; renderLayout(); };
-    lab.append(r, document.createTextNode(m.primary ? t('primary.current') : ''));
-    c2.append(lab);
+    // state: unchanged / on / primary / off
+    const seg = document.createElement('div'); seg.className = 'seg';
+    for (const [v, key] of [['', 'disp.unchanged'], ['on', 'disp.on'], ['primary', 'disp.primary'], ['off', 'disp.off']]) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.value = v || 'unchanged'; b.textContent = t(key);
+      b.classList.toggle('sel', mode === v);
+      // without a CCD identifier, a display can't be turned on or off (it can still be made primary while active)
+      if ((v === 'on' || v === 'off') && !m.devicePath) { b.disabled = true; b.title = t('disp.noId'); }
+      if (v === 'primary') { b.title = t('disp.primary.title'); if (m.inactive && !m.devicePath) b.disabled = true; }
+      b.onclick = () => setMode(m, v);
+      seg.append(b);
+    }
 
     // input source
-    const c3 = document.createElement('td');
+    const c3 = document.createElement('div');
     const cell = document.createElement('div'); cell.className = 'input-cell';
     const sel = document.createElement('select');
     const cur = (draft.inputs || []).find((i) => i.hwId && i.hwId === m.hwId);
@@ -472,16 +534,15 @@ function renderMonitors() {
     cell.append(sel, hex, test, wiz);
     c3.append(cell);
 
-    tr.append(c1, cD, c2, c3);
+    tr.append(c1, seg, c3);
     tb.append(tr);
   }
-  document.querySelector('tfoot input[name=primary]').checked = !draft.primary;
 }
 
 function setInput(m, value) {
   draft.inputs = (draft.inputs || []).filter((i) => i.hwId !== m.hwId);
   if (value != null) draft.inputs.push({ hwId: m.hwId, device: m.device, value });
-  renderLayout();
+  renderLayout(); renderStatus();
 }
 
 function renderAudio() {
@@ -574,8 +635,21 @@ $('#f-name').oninput = (e) => { draft.name = e.target.value; renderLook(); };
 $('#f-audio').onchange = (e) => {
   const a = hw.audio.find((x) => x.id === e.target.value);
   draft.audio = a ? { id: a.id, name: a.name } : null;
+  renderStatus();
 };
-document.querySelector('tfoot input[name=primary]').onchange = () => { draft.primary = null; renderLayout(); };
+$('#scene-search').oninput = renderList;
+$('#scene-search').onkeydown = (e) => {
+  if (e.key === 'Escape') { e.target.value = ''; renderList(); }
+  if (e.key === 'Enter') { const first = $('#scene-list li'); if (first) first.click(); }
+};
+// theme: setting in config (shared by both apps), mirrored by theme.js in localStorage for the first paint
+for (const b of document.querySelectorAll('#opt-theme button')) {
+  b.onclick = async () => {
+    Theme.set(b.dataset.value);
+    state = await window.api.save({ settings: { theme: b.dataset.value } });
+    render();
+  };
+}
 $('#btn-refresh').onclick = async () => {
   $('#btn-refresh').disabled = true;
   try { hw = await window.api.hardware(); render(); } finally { $('#btn-refresh').disabled = false; }
@@ -618,6 +692,7 @@ window.api.onHardware((h) => {
 // ------------------------------------------------------------ init
 (async () => {
   state = await window.api.state();
+  if ((state.settings.theme || 'system') !== Theme.pref) Theme.set(state.settings.theme);
   I18n.setLang(state.lang);
   document.documentElement.lang = state.lang;
   applyI18n();     // before the icons: textContent replaces the content

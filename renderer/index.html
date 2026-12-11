@@ -5,50 +5,67 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
   <title>Screen Switcher</title>
   <link rel="stylesheet" href="style.css">
+  <!-- theme set before the first paint (setting cached by app.js), avoids a flash of the wrong theme -->
+  <script src="theme.js"></script>
 </head>
 <body>
   <!-- texts: data-i18n (content), data-i18n-title, data-i18n-placeholder → src/i18n.js -->
-  <aside class="sidebar">
-    <header class="brand"><img src="../assets/icon-64.png" alt=""><span>Screen Switcher</span></header>
+  <nav class="sidebar">
+    <label class="search">
+      <span data-icon="search"></span>
+      <input id="scene-search" type="search" data-i18n-placeholder="search.placeholder" spellcheck="false">
+    </label>
     <div class="side-title" data-i18n="side.scenes">Scenes</div>
     <ul id="scene-list" class="scene-list"></ul>
-    <button id="btn-new" class="btn ghost full" data-icon="plus" data-i18n="btn.new">New scene</button>
-    <footer class="settings">
-      <button id="btn-settings" class="btn ghost full" data-icon="settings" data-i18n="btn.settings">Settings</button>
+    <div id="search-none" class="side-empty hidden" data-i18n="search.none"></div>
+    <button id="btn-new" class="nav-btn accent" data-icon="plus" data-i18n="btn.new">New scene</button>
+    <footer class="side-foot">
+      <button id="btn-settings" class="nav-btn" data-icon="settings" data-i18n="btn.settings">Settings</button>
     </footer>
-  </aside>
+  </nav>
 
   <main id="editor" class="editor">
     <div id="empty" class="empty" data-i18n="empty">Select or create a scene.</div>
 
     <div id="form" class="form hidden">
-      <div class="row head">
+      <header class="head">
+        <div id="f-tile" class="tile big"></div>
         <div class="title">
-          <div id="f-tile" class="tile big"></div>
-          <input id="f-name" class="name" data-i18n-placeholder="name.placeholder" maxlength="40">
+          <input id="f-name" class="name" data-i18n-placeholder="name.placeholder" maxlength="40" spellcheck="false">
+          <div id="f-status" class="status"></div>
         </div>
         <div class="actions">
-          <button id="btn-delete" class="btn danger icon-only" data-icon="trash" data-i18n-title="btn.delete"></button>
-          <button id="btn-save" class="btn" data-icon="save" data-i18n="btn.save">Save</button>
-          <button id="btn-apply" class="btn primary" data-icon="play" data-i18n="btn.apply">Apply</button>
+          <button id="btn-delete" class="btn subtle icon-only" data-icon="trash" data-i18n-title="btn.delete"></button>
+          <button id="btn-save" class="btn" data-i18n="btn.save">Save</button>
+          <button id="btn-apply" class="btn primary" data-i18n="btn.apply">Apply</button>
         </div>
-      </div>
+      </header>
 
       <section class="card">
-        <h2 data-icon="palette" data-i18n="card.look">Appearance</h2>
-        <div class="row">
+        <div class="card-row">
+          <span class="card-icon" data-icon="monitor"></span>
+          <div class="card-text"><h2 data-i18n="card.displays">Displays</h2><p data-i18n="card.displays.desc"></p></div>
+          <button id="btn-refresh" class="btn small" data-icon="refresh" data-i18n="btn.refresh">Refresh detection</button>
+        </div>
+        <div id="layout" class="layout" data-i18n-title="layout.hint"></div>
+        <div id="monitor-rows" class="monitors"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-row">
+          <span class="card-icon" data-icon="palette"></span>
+          <div class="card-text"><h2 data-i18n="card.look">Appearance</h2><p data-i18n="card.look.desc"></p></div>
           <div class="field icon-field">
-            <span class="muted" data-i18n="look.icon">Icon</span>
-            <button id="f-icon" class="color-btn" type="button" data-i18n-title="look.pickIcon"><span class="gl"></span><span class="lbl"></span></button>
-            <div id="icon-pop" class="icon-pop hidden">
+            <button id="f-icon" class="select-btn" type="button" data-i18n-title="look.pickIcon"><span class="gl"></span><span class="lbl"></span></button>
+            <div id="icon-pop" class="pop icon-pop hidden">
               <div class="ip-grid"></div>
-              <button id="ip-auto" class="btn ghost small" type="button"></button>
+              <button id="ip-auto" class="btn small" type="button"></button>
             </div>
           </div>
           <div class="field color-field">
-            <span class="muted" data-i18n="look.color">Color</span>
-            <button id="f-color" class="color-btn" type="button" data-i18n-title="look.pick"><span class="sw"></span><span class="lbl"></span></button>
-            <div id="color-pop" class="color-pop hidden">
+            <div id="look-swatches" class="look-swatches"></div>
+            <button id="f-color" class="more-color" type="button" data-i18n-title="look.more"><span class="sw"></span></button>
+            <div id="color-pop" class="pop color-pop hidden">
               <div class="cp-targets">
                 <button type="button" data-target="top"><span class="dot"></span><span data-i18n="look.top">Top</span></button>
                 <button type="button" data-target="bottom"><span class="dot"></span><span data-i18n="look.bottom">Bottom</span></button>
@@ -62,7 +79,7 @@
                 <label class="cp-hex"><span class="muted" data-i18n="look.hex">Hex</span><input id="cp-hex" spellcheck="false" maxlength="7"></label>
                 <span class="muted small" data-i18n="look.presets">Presets</span>
                 <div class="cp-swatches"></div>
-                <button id="cp-auto" class="btn ghost small" type="button"></button>
+                <button id="cp-auto" class="btn small" type="button"></button>
               </div>
             </div>
           </div>
@@ -70,36 +87,29 @@
       </section>
 
       <section class="card">
-        <h2 data-icon="keyboard" data-i18n="card.shortcut">Keyboard shortcut</h2>
-        <div class="row">
-          <button id="f-shortcut" class="shortcut" data-i18n-title="shortcut.title">—</button>
-          <button id="btn-clear-shortcut" class="btn ghost small" data-icon="x" data-i18n="btn.clear">Clear</button>
-          <span id="shortcut-status" class="muted"></span>
-        </div>
-        <div class="row launch">
-          <span class="muted" data-i18n="launch.label">Launcher:</span>
-          <code id="scene-url" class="code"></code>
-          <button id="btn-copy-url" class="btn ghost small" data-icon="link" data-i18n="btn.copyUrl" data-i18n-title="btn.copyUrl.title">Copy link</button>
-          <button id="btn-copy-cmd" class="btn ghost small" data-icon="terminal" data-i18n="btn.copyCmd" data-i18n-title="btn.copyCmd.title">Copy command</button>
+        <div class="card-row">
+          <span class="card-icon" data-icon="speaker"></span>
+          <div class="card-text"><h2 data-i18n="card.audio">Default audio output</h2><p data-i18n="card.audio.desc"></p></div>
+          <select id="f-audio" class="wide"></select>
         </div>
       </section>
 
       <section class="card">
-        <div class="row between">
-          <h2 data-icon="monitor" data-i18n="card.displays">Displays</h2>
-          <button id="btn-refresh" class="btn ghost small" data-icon="refresh" data-i18n="btn.refresh">Refresh detection</button>
+        <div class="card-row">
+          <span class="card-icon" data-icon="keyboard"></span>
+          <div class="card-text"><h2 data-i18n="card.shortcut">Keyboard shortcut</h2><p id="shortcut-status" data-i18n="card.shortcut.desc"></p></div>
+          <button id="f-shortcut" class="shortcut" data-i18n-title="shortcut.title"></button>
+          <button id="btn-clear-shortcut" class="btn small icon-only" data-icon="x" data-i18n-title="btn.clear"></button>
         </div>
-        <div id="layout" class="layout"></div>
-        <table class="monitors">
-          <thead><tr><th data-i18n="th.screen">Display</th><th data-i18n="th.display">State</th><th data-i18n="th.primary">Primary</th><th data-i18n="th.input">Input source (DDC/CI)</th></tr></thead>
-          <tbody id="monitor-rows"></tbody>
-          <tfoot><tr><td></td><td></td><td><label class="radio"><input type="radio" name="primary" value=""> <span data-i18n="noChange">Don't change</span></label></td><td></td></tr></tfoot>
-        </table>
       </section>
 
-      <section class="card">
-        <h2 data-icon="speaker" data-i18n="card.audio">Default audio output</h2>
-        <select id="f-audio" class="wide"></select>
+      <section class="card launch">
+        <div class="card-row">
+          <span class="card-icon" data-icon="link"></span>
+          <div class="card-text"><h2 data-i18n="card.launch">Launchers</h2><p><code id="scene-url" class="code"></code></p></div>
+          <button id="btn-copy-url" class="btn small" data-i18n="btn.copyUrl" data-i18n-title="btn.copyUrl.title">Copy link</button>
+          <button id="btn-copy-cmd" class="btn small" data-i18n="btn.copyCmd" data-i18n-title="btn.copyCmd.title">Copy command</button>
+        </div>
       </section>
     </div>
   </main>
@@ -107,10 +117,27 @@
   <div id="wizard" class="modal hidden"><div class="dialog"></div></div>
   <div id="settings" class="modal hidden">
     <div class="dialog narrow">
-      <h3 data-icon="settings" data-i18n="settings.title">Settings</h3>
-      <label class="field"><span class="muted" data-i18n="settings.language">Language</span><select id="opt-lang"></select></label>
-      <label class="check"><input type="checkbox" id="opt-autostart"> <span data-i18n="opt.autostart">Start with Windows</span></label>
-      <label class="check"><input type="checkbox" id="opt-notify"> <span data-i18n="opt.notify">Notify on each scene</span></label>
+      <h3 data-i18n="settings.title">Settings</h3>
+      <div class="set-row">
+        <div class="card-text"><h2 data-i18n="settings.theme">Theme</h2><p data-i18n="settings.theme.desc"></p></div>
+        <div id="opt-theme" class="seg">
+          <button type="button" data-value="system" data-i18n="theme.system">System</button>
+          <button type="button" data-value="dark" data-i18n="theme.dark">Dark</button>
+          <button type="button" data-value="light" data-i18n="theme.light">Light</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="card-text"><h2 data-i18n="settings.language">Language</h2></div>
+        <select id="opt-lang"></select>
+      </div>
+      <label class="set-row">
+        <div class="card-text"><h2 data-i18n="opt.autostart">Start with Windows</h2></div>
+        <input type="checkbox" class="switch" id="opt-autostart">
+      </label>
+      <label class="set-row">
+        <div class="card-text"><h2 data-i18n="opt.notify">Notify on each scene</h2></div>
+        <input type="checkbox" class="switch" id="opt-notify">
+      </label>
       <div class="wz-foot"><span class="grow"></span><button id="settings-close" class="btn primary" data-i18n="settings.close">Close</button></div>
     </div>
   </div>

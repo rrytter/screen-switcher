@@ -61,7 +61,7 @@ dotnet publish app -c Release -r win-x64 -o dist/csharp   # one self-contained e
 | `src/preload.js` | `window.api` exposed to the renderer (contextIsolation) |
 | `native/helper.ps1` | request loop; compiles `Native.cs` (Add-Type) once at startup |
 | `native/Native.cs` | Windows interop: CCD API (`QueryDisplayConfig`/`SetDisplayConfig`), audio (`IPolicyConfig`, undocumented COM), DDC/CI (`dxva2`) |
-| `renderer/` | scene editor (vanilla HTML/CSS/JS, no framework or bundler); gray theme, purple accent; icons in `ui-icons.js` (`data-icon` on an element); `wizard.js` = input wizard |
+| `renderer/` | scene editor (vanilla HTML/CSS/JS, no framework or bundler): scene list + settings-style cards; dark and light themes (CSS variables under `:root[data-theme=…]`), `settings.theme` = system / dark / light, applied before the first paint by `theme.js` (mirrored in localStorage) and sent to the host for the title bar (`windowTheme`); violet accent; icons in `ui-icons.js` (`data-icon` on an element); `wizard.js` = input wizard. Never mention Stream Deck in the UI |
 
 Scene triggers: global shortcut, tray menu, double-click in the list, `--scene "<name>"` argument or `screenswitcher://scene/<name>` link (protocol registered at startup; single instance → `second-instance` forwards argv to the running app). Lookup by id, then by normalized name (case/accents ignored).
 

@@ -16,7 +16,7 @@ sealed class MainForm : Form
     const string Origin = "https://" + Host + "/";
 
     readonly App app;
-    readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1e, 0x1e, 0x1e) };
+    readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x11, 0x11, 0x13) };
 
     // Same API as the former Electron preload: promises for the calls, callbacks for the pushed events.
     const string Bridge = """
@@ -53,6 +53,7 @@ sealed class MainForm : Form
             saveInputProfile: (model, profile) => call('save-input-profile', model, profile),
             windowOnMonitor: (mon) => call('window-on-monitor', mon),
             windowMoveAway: (mon) => call('window-move-away', mon),
+            windowTheme: (dark, pref) => call('window-theme', dark, pref),
             onState: (cb) => listeners.state.push(cb),
             onHardware: (cb) => listeners.hardware.push(cb),
           };
@@ -64,7 +65,7 @@ sealed class MainForm : Form
         this.app = app;
         Text = AppInfo.Name;
         Icon = App.LoadIcon(new Size(32, 32));
-        BackColor = Color.FromArgb(0x1e, 0x1e, 0x1e);
+        BackColor = Color.FromArgb(0x11, 0x11, 0x13);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.None;
         var scale = DeviceDpi / 96.0;
@@ -77,8 +78,20 @@ sealed class MainForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        var on = 1;   // dark title bar, like the page
-        DwmSetWindowAttribute(Handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
+        SetDark(dark);
+    }
+
+    bool dark = true;
+    /// <summary>Title bar and background in the page's theme (dark or light), sent by the page.</summary>
+    public void SetDark(bool on)
+    {
+        dark = on;
+        var bg = on ? Color.FromArgb(0x11, 0x11, 0x13) : Color.FromArgb(0xf3, 0xf3, 0xf5);
+        BackColor = bg;
+        web.DefaultBackgroundColor = bg;
+        if (!IsHandleCreated) return;
+        var v = on ? 1 : 0;
+        DwmSetWindowAttribute(Handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref v, sizeof(int));
     }
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);

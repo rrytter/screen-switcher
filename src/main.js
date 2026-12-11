@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, Notification, shell, clipboard, screen } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, Notification, shell, clipboard, screen, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
@@ -215,7 +215,7 @@ function showWindow() {
   if (win) { win.show(); win.focus(); return; }
   win = new BrowserWindow({
     width: 1240, height: 800, minWidth: 1180, minHeight: 600,
-    title: 'Screen Switcher', icon: ICO, autoHideMenuBar: true, backgroundColor: '#1e1e1e',
+    title: 'Screen Switcher', icon: ICO, autoHideMenuBar: true, backgroundColor: '#111113',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   // Without this, the taskbar shows electron.exe's icon (when run from source)
@@ -347,6 +347,9 @@ ipcMain.handle('save-input-profile', (_e, model, profile) => {
 // Is the window on the tested display? (rectangle in physical pixels, like display positions)
 const physRect = (r) => screen.dipToScreenRect(win, r);
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+// title bar in the page's theme (dark / light)
+// pref = setting (system / dark / light): with "system" the page keeps following Windows through prefers-color-scheme
+ipcMain.handle('window-theme', (_e, dark, pref) => { nativeTheme.themeSource = ['dark', 'light'].includes(pref) ? pref : 'system'; if (win) win.setBackgroundColor(dark ? '#111113' : '#f3f3f5'); });
 ipcMain.handle('window-on-monitor', (_e, mon) => !!win && overlap(physRect(win.getBounds()), mon));
 // moves the window to a display other than the tested one
 ipcMain.handle('window-move-away', (_e, mon) => {

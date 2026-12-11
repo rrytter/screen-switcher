@@ -426,6 +426,7 @@ sealed class App : IDisposable
             }
             case "window-on-monitor": return form.Bounds.IntersectsWith(RectOf(Arg(0)));
             case "window-move-away": return form.MoveAwayFrom(RectOf(Arg(0)));
+            case "window-theme": form.SetDark(Arg(0)?.GetValue<bool>() != false); return null;
             default: throw new Exception("Unknown command: " + cmd);
         }
     }
