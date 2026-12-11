@@ -70,7 +70,9 @@ static class AppInfo
         if (SourceRoot != null)
         {
             var f = Path.Combine(SourceRoot, path.Replace('/', Path.DirectorySeparatorChar));
-            return File.Exists(f) ? File.OpenRead(f) : null;
+            // read into memory: WebView2 keeps a response stream open for a while, and an open
+            // FileStream (FileShare.Read) blocks every edit of the file while the app runs
+            return File.Exists(f) ? new MemoryStream(File.ReadAllBytes(f), writable: false) : null;
         }
         return Assembly.GetExecutingAssembly().GetManifestResourceStream(path);
     }
